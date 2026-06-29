@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DailyBudget TZ — Food Spending Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#060b14; --surface:#0d1525; --card:#111e33;
+      --border:#1e2d47; --border2:#243553;
+      --accent:#4fffb0; --accent2:#00d4ff;
+      --gold:#f9d94e; --warn:#ff6b6b; --purple:#a78bfa;
+      --muted:#7a8699; --text:#e8edf5;
+    }
+    html { scroll-behavior: smooth; }
+    body { background:var(--bg); color:var(--text); font-family:'Space Grotesk',sans-serif; min-height:100vh; overflow-x:hidden; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:linear-gradient(rgba(79,255,176,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(79,255,176,.02) 1px,transparent 1px);
+      background-size:48px 48px; pointer-events:none; z-index:0;
+    }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       HEADER
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    header {
+      position:sticky; top:0; z-index:100;
+      backdrop-filter:blur(24px) saturate(180%);
+      background:rgba(6,11,20,.85);
+      border-bottom:1px solid rgba(79,255,176,.1);
+      padding:0 2rem; display:flex; align-items:center; justify-content:space-between; height:66px;
+      box-shadow:0 8px 32px rgba(0,0,0,.5);
+    }
+    .logo { font-size:1.2rem; font-weight:700; letter-spacing:-.5px; display:flex; align-items:center; gap:.6rem; }
+    .logo-icon { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:.95rem; box-shadow:0 0 16px rgba(79,255,176,.45); flex-shrink:0; }
+    .logo em { color:var(--accent); font-style:normal; }
+    .logo sub { color:var(--muted); font-size:.72rem; font-weight:400; margin-left:.2rem; vertical-align:middle; }
+    .header-right { display:flex; align-items:center; gap:.75rem; }
+    .date-pill { background:rgba(255,255,255,.04); border:1px solid var(--border2); padding:.35rem .9rem; border-radius:999px; font-family:'DM Mono',monospace; font-size:.78rem; color:var(--muted); }
+    .reset-btn { background:rgba(255,107,107,.06); border:1px solid rgba(255,107,107,.2); color:rgba(255,107,107,.7); border-radius:8px; padding:.35rem .85rem; font-size:.78rem; cursor:pointer; font-family:'Space Grotesk',sans-serif; transition:all .2s; }
+    .reset-btn:hover { color:var(--warn); border-color:var(--warn); background:rgba(255,107,107,.12); box-shadow:0 0 12px rgba(255,107,107,.2); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       CINEMATIC HERO
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .cinematic-hero { position:relative; width:100%; height:460px; overflow:hidden; z-index:1; }
+    .hero-bg {
+      position:absolute; inset:0;
+      background:url('https://picsum.photos/seed/food-hero-tz/1600/700') center/cover no-repeat;
+      transform:scale(1.08);
+      animation:heroZoom 20s ease-in-out infinite alternate;
+      filter:brightness(.38) saturate(1.3);
+    }
+    @keyframes heroZoom { from{transform:scale(1.08) translateX(0)} to{transform:scale(1.14) translateX(-2%)} }
+    .hero-grad {
+      position:absolute; inset:0;
+      background:linear-gradient(180deg,rgba(6,11,20,.2) 0%,rgba(6,11,20,.0) 25%,rgba(6,11,20,.55) 70%,rgba(6,11,20,1) 100%);
+    }
+    .hero-tint { position:absolute; inset:0; background:linear-gradient(90deg,rgba(79,255,176,.07) 0%,transparent 55%,rgba(0,212,255,.04) 100%); }
+
+    /* Floating badge top-right */
+    .hero-badge {
+      position:absolute; top:1.5rem; right:1.75rem; z-index:5;
+      background:rgba(6,11,20,.6); backdrop-filter:blur(16px);
+      border:1px solid rgba(79,255,176,.2); border-radius:14px;
+      padding:.7rem 1.1rem; text-align:center;
+    }
+    .hero-badge-num { font-size:1.4rem; font-weight:700; font-family:'DM Mono',monospace; color:var(--accent); line-height:1; }
+    .hero-badge-lbl { font-size:.6rem; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; margin-top:.25rem; }
+
+    .hero-content { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; padding:2rem; z-index:2; }
+    .hero-pill { font-size:.68rem; font-weight:700; letter-spacing:.25em; text-transform:uppercase; color:var(--accent); background:rgba(79,255,176,.1); border:1px solid rgba(79,255,176,.25); padding:.32rem .95rem; border-radius:999px; }
+    .hero-h1 { font-size:clamp(1.75rem,4.5vw,2.75rem); font-weight:700; text-align:center; line-height:1.15; letter-spacing:-.03em; }
+    .hero-h1 span { color:var(--accent); }
+    .hero-sub { font-size:.9rem; color:rgba(232,237,245,.6); text-align:center; max-width:400px; line-height:1.6; }
+
+    /* Glass ring card in hero */
+    .hero-ring-card {
+      display:flex; align-items:center; gap:1.75rem;
+      background:rgba(6,11,20,.6); backdrop-filter:blur(20px);
+      border:1px solid rgba(79,255,176,.18); border-radius:20px;
+      padding:1.2rem 2rem;
+      box-shadow:0 8px 32px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.05);
+    }
+    .ring-wrap { position:relative; width:112px; height:112px; flex-shrink:0; filter:drop-shadow(0 0 18px rgba(79,255,176,.3)); }
+    .ring-svg  { width:100%; height:100%; transform:rotate(-90deg); }
+    .ring-track { fill:none; stroke:rgba(255,255,255,.07); stroke-width:10; }
+    .ring-fill  { fill:none; stroke-width:10; stroke-linecap:round; stroke:var(--accent); stroke-dasharray:553; stroke-dashoffset:553; transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1), stroke .4s; }
+    .ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.12rem; }
+    .ring-pre  { font-size:.56rem; color:var(--muted); font-family:'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+    .ring-amt  { font-size:1.5rem; font-weight:700; line-height:1; font-family:'DM Mono',monospace; color:var(--text); transition:color .4s; }
+    .ring-lim  { font-size:.55rem; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
+    .ring-info { display:flex; flex-direction:column; gap:.65rem; }
+    .status-badge { display:inline-flex; align-items:center; gap:.6rem; padding:.45rem 1.1rem; border-radius:999px; font-size:.82rem; font-weight:600; border:1px solid; backdrop-filter:blur(8px); transition:all .3s; }
+    .status-badge .dot { width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; animation:dotPulse 2s ease-in-out infinite; }
+    @keyframes dotPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(.8)} }
+    .badge-saving  { color:var(--accent); border-color:rgba(79,255,176,.3);  background:rgba(79,255,176,.08); }
+    .badge-perfect { color:var(--gold);   border-color:rgba(249,217,78,.3);  background:rgba(249,217,78,.08); }
+    .badge-loss    { color:var(--warn);   border-color:rgba(255,107,107,.3); background:rgba(255,107,107,.08); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       BALANCE ROW
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .bal-wrap { position:relative; z-index:2; max-width:920px; margin:1.5rem auto 0; padding:0 1.5rem; }
+    .balance-row { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem; }
+    .bal-card { background:rgba(17,30,51,.92); border:1px solid var(--border); border-radius:16px; padding:1.1rem; text-align:center; backdrop-filter:blur(12px); transition:transform .25s, border-color .25s, box-shadow .25s; position:relative; overflow:hidden; }
+    .bal-card::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(79,255,176,.04) 0%,transparent 60%); opacity:0; transition:opacity .3s; }
+    .bal-card:hover { transform:translateY(-4px); border-color:rgba(79,255,176,.35); box-shadow:0 10px 28px rgba(0,0,0,.4); }
+    .bal-card:hover::before { opacity:1; }
+    .bal-val { font-size:1.2rem; font-weight:700; font-family:'DM Mono',monospace; }
+    .bal-lbl { font-size:.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-top:.3rem; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       LAYOUT
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    main { position:relative; z-index:1; max-width:920px; margin:0 auto; padding:2rem 1.5rem 7rem; display:grid; gap:1.75rem; }
+    .sec { font-size:.65rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:.75rem; }
+    .sec::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border) 0%,transparent 100%); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       FORM
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .form-card { background:rgba(13,21,37,.82); border:1px solid var(--border2); border-radius:20px; padding:1.75rem; display:flex; flex-direction:column; gap:1rem; backdrop-filter:blur(20px); box-shadow:0 4px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04); position:relative; overflow:hidden; }
+    .form-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(79,255,176,.3),transparent); }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:.85rem; }
+    .field { display:flex; flex-direction:column; gap:.45rem; }
+    .field label { font-size:.71rem; color:var(--muted); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+    .field input,.field select { background:rgba(6,11,20,.72); border:1px solid var(--border); border-radius:12px; color:var(--text); padding:.78rem 1.05rem; font-family:'Space Grotesk',sans-serif; font-size:.95rem; outline:none; transition:border-color .2s,box-shadow .2s; }
+    .field input:focus,.field select:focus { border-color:rgba(79,255,176,.5); box-shadow:0 0 0 3px rgba(79,255,176,.1); }
+    .field input::placeholder { color:rgba(122,134,153,.4); }
+    .field select option { background:#0d1525; }
+    .pfx { position:relative; }
+    .pfx span { position:absolute; left:.9rem; top:50%; transform:translateY(-50%); color:var(--muted); font-family:'DM Mono',monospace; font-size:.78rem; pointer-events:none; }
+    .pfx input { padding-left:3rem; }
+    .btn-add { background:linear-gradient(135deg,var(--accent) 0%,#2de8a0 100%); color:#060b14; border:none; border-radius:12px; padding:.9rem 1.5rem; font-family:'Space Grotesk',sans-serif; font-size:.95rem; font-weight:700; cursor:pointer; position:relative; overflow:hidden; transition:transform .15s,box-shadow .25s; }
+    .btn-add::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,transparent 60%); }
+    .btn-add:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(79,255,176,.38); }
+    .btn-add:active { transform:translateY(0); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       FOOD PHOTO GALLERY — main 5-cell mosaic
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .photo-gallery {
+      display:grid;
+      grid-template-columns:1.5fr 1fr 1fr;
+      grid-template-rows:170px 170px;
+      gap:.7rem;
+      border-radius:22px; overflow:hidden;
+    }
+    .gi { position:relative; overflow:hidden; cursor:pointer; }
+    .gi img { width:100%; height:100%; object-fit:cover; transition:transform .55s cubic-bezier(.4,0,.2,1),filter .4s; filter:brightness(.72) saturate(1.15); display:block; }
+    .gi:hover img { transform:scale(1.1); filter:brightness(.92) saturate(1.35); }
+    .gi::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 35%,rgba(6,11,20,.88) 100%); }
+    .gi .g-lbl { position:absolute; bottom:.75rem; left:.85rem; right:.85rem; z-index:2; font-size:.72rem; font-weight:700; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.6); line-height:1.3; }
+    .gi .g-price { position:absolute; top:.65rem; right:.65rem; z-index:2; background:rgba(79,255,176,.14); backdrop-filter:blur(8px); border:1px solid rgba(79,255,176,.32); color:var(--accent); font-family:'DM Mono',monospace; font-size:.67rem; font-weight:700; padding:.22rem .55rem; border-radius:999px; }
+    .gi:first-child { grid-row:span 2; }
+    .gi:first-child .g-lbl { font-size:.9rem; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       LOG LIST
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .log-list { display:flex; flex-direction:column; gap:.55rem; }
+    .log-item { background:rgba(13,21,37,.72); border:1px solid var(--border); border-radius:14px; padding:.95rem 1.25rem; display:flex; align-items:center; gap:1rem; animation:slideIn .35s cubic-bezier(.34,1.56,.64,1); transition:transform .2s,border-color .2s,box-shadow .2s; backdrop-filter:blur(8px); position:relative; overflow:hidden; }
+    .log-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:linear-gradient(180deg,var(--accent),var(--accent2)); border-radius:0 2px 2px 0; opacity:0; transition:opacity .2s; }
+    @keyframes slideIn { from{opacity:0;transform:translateX(-14px) scale(.98)} to{opacity:1;transform:translateX(0) scale(1)} }
+    .log-item:hover { transform:translateX(5px); border-color:rgba(79,255,176,.3); box-shadow:0 4px 20px rgba(0,0,0,.3); }
+    .log-item:hover::before { opacity:1; }
+    .log-icon { width:44px; height:44px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,rgba(79,255,176,.1),rgba(0,212,255,.08)); border:1px solid rgba(79,255,176,.15); display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+    .log-info { flex:1; min-width:0; }
+    .log-name { font-weight:600; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .log-meta { font-size:.72rem; color:var(--muted); margin-top:.15rem; }
+    .log-amt { font-family:'DM Mono',monospace; font-size:.95rem; font-weight:600; color:var(--accent); white-space:nowrap; flex-shrink:0; }
+    .btn-del { background:none; border:none; cursor:pointer; color:var(--muted); font-size:.85rem; padding:.35rem .45rem; border-radius:7px; transition:color .2s,background .2s; flex-shrink:0; }
+    .btn-del:hover { color:var(--warn); background:rgba(255,107,107,.12); }
+    .empty-state { text-align:center; padding:3rem 1rem; color:var(--muted); border:1px dashed rgba(30,45,71,.8); border-radius:16px; font-size:.88rem; line-height:1.7; background:rgba(13,21,37,.4); }
+    .empty-state .big { font-size:2.5rem; display:block; margin-bottom:.75rem; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       MEAL PHOTO CARDS (5 columns)
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .meal-row { display:grid; grid-template-columns:repeat(5,1fr); gap:.65rem; }
+    .mc { border-radius:14px; overflow:hidden; border:1px solid var(--border); transition:transform .25s,border-color .25s,box-shadow .25s; }
+    .mc:hover { transform:translateY(-5px); border-color:rgba(79,255,176,.35); box-shadow:0 12px 28px rgba(0,0,0,.45); }
+    .mc img { width:100%; height:78px; object-fit:cover; filter:brightness(.7) saturate(1.1); transition:filter .4s; display:block; }
+    .mc:hover img { filter:brightness(.88) saturate(1.35); }
+    .mc-body { background:rgba(13,21,37,.97); padding:.65rem .75rem; }
+    .mc-name { font-size:.7rem; font-weight:600; margin-bottom:.35rem; }
+    .mc-bar { height:4px; background:var(--border); border-radius:999px; overflow:hidden; }
+    .mc-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .7s cubic-bezier(.4,0,.2,1); }
+    .mc-val { font-family:'DM Mono',monospace; font-size:.65rem; color:var(--accent); margin-top:.35rem; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       LIFESTYLE PHOTO STRIP
+       3 horizontal lifestyle cards
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .lifestyle-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:.7rem; }
+    .ls-card { border-radius:18px; overflow:hidden; position:relative; height:160px; cursor:default; border:1px solid var(--border); transition:transform .3s,box-shadow .3s; }
+    .ls-card:hover { transform:translateY(-5px); box-shadow:0 16px 40px rgba(0,0,0,.5); }
+    .ls-card img { width:100%; height:100%; object-fit:cover; filter:brightness(.55) saturate(1.2); transition:filter .4s,transform .5s; display:block; }
+    .ls-card:hover img { filter:brightness(.72) saturate(1.4); transform:scale(1.07); }
+    .ls-card::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 20%,rgba(6,11,20,.9) 100%); }
+    .ls-text { position:absolute; bottom:0; left:0; right:0; padding:.85rem 1rem; z-index:2; }
+    .ls-title { font-size:.82rem; font-weight:700; margin-bottom:.2rem; }
+    .ls-sub { font-size:.67rem; color:rgba(232,237,245,.6); }
+    .ls-icon { position:absolute; top:.75rem; left:.85rem; z-index:2; font-size:1.4rem; filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       ATTITUDE / QUOTE BANNER
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .att-banner { position:relative; border-radius:22px; overflow:hidden; height:215px; }
+    .att-banner img { width:100%; height:100%; object-fit:cover; filter:brightness(.45) saturate(1.3); transform:scale(1.05); animation:attZoom 14s ease-in-out infinite alternate; display:block; }
+    @keyframes attZoom { from{transform:scale(1.05)} to{transform:scale(1.1) translateX(1%)} }
+    .att-overlay { position:absolute; inset:0; background:linear-gradient(90deg,rgba(6,11,20,.92) 0%,rgba(6,11,20,.35) 65%,transparent 100%); }
+    .att-content { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:2rem 2.5rem; }
+    .att-quote { font-size:clamp(.95rem,2.5vw,1.32rem); font-weight:700; line-height:1.38; max-width:390px; margin-bottom:.65rem; }
+    .att-quote em { color:var(--accent); font-style:normal; }
+    .att-author { font-size:.73rem; color:var(--muted); }
+    .att-right { position:absolute; right:2rem; top:50%; transform:translateY(-50%); text-align:center; }
+    .att-badge { background:rgba(79,255,176,.12); backdrop-filter:blur(14px); border:1px solid rgba(79,255,176,.28); border-radius:18px; padding:1.1rem 1.3rem; }
+    .att-num { font-size:1.7rem; font-weight:700; font-family:'DM Mono',monospace; color:var(--accent); }
+    .att-sub { font-size:.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:.09em; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       SECOND PHOTO BANNER (dark food)
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .photo-banner2 { position:relative; border-radius:20px; overflow:hidden; height:185px; }
+    .photo-banner2 img { width:100%; height:100%; object-fit:cover; object-position:center 60%; filter:brightness(.4) saturate(1.2); transition:transform 14s ease-in-out; display:block; }
+    .photo-banner2:hover img { transform:scale(1.04); }
+    .pb2-overlay { position:absolute; inset:0; background:linear-gradient(135deg,rgba(79,255,176,.09) 0%,rgba(6,11,20,.8) 60%,rgba(0,212,255,.06) 100%); }
+    .pb2-content { position:absolute; inset:0; display:flex; align-items:center; gap:2rem; padding:1.75rem 2rem; }
+    .pb2-icon { font-size:3rem; filter:drop-shadow(0 4px 12px rgba(0,0,0,.6)); flex-shrink:0; }
+    .pb2-text { flex:1; }
+    .pb2-title { font-size:1.15rem; font-weight:700; margin-bottom:.35rem; }
+    .pb2-sub { font-size:.82rem; color:var(--muted); line-height:1.55; }
+    .pb2-stat { flex-shrink:0; text-align:center; background:rgba(0,0,0,.4); backdrop-filter:blur(12px); border:1px solid var(--border2); border-radius:14px; padding:.9rem 1.2rem; }
+    .pb2-stat-num { font-size:1.5rem; font-weight:700; font-family:'DM Mono',monospace; color:var(--gold); }
+    .pb2-stat-lbl { font-size:.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:.09em; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       CSS GALLERY STAT CARDS
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.85rem; }
+    .sc { border-radius:16px; padding:1.2rem 1.1rem; position:relative; overflow:hidden; transition:transform .25s,box-shadow .25s; cursor:default; }
+    .sc:hover { transform:translateY(-4px); }
+    .sc:nth-child(1) { background:linear-gradient(135deg,rgba(79,255,176,.08),rgba(0,212,255,.04)); border:1px solid rgba(79,255,176,.22); }
+    .sc:nth-child(1):hover { box-shadow:0 8px 32px rgba(79,255,176,.16); }
+    .sc:nth-child(1)::before { content:''; position:absolute; top:-50%;left:-50%;width:200%;height:200%; background:conic-gradient(from 0deg,transparent 0deg,rgba(79,255,176,.06) 60deg,transparent 120deg); animation:rotSh 6s linear infinite; }
+    .sc:nth-child(2) { background:linear-gradient(135deg,rgba(249,217,78,.07),rgba(255,175,0,.04)); border:1px solid rgba(249,217,78,.22); }
+    .sc:nth-child(2):hover { box-shadow:0 8px 32px rgba(249,217,78,.13); }
+    .sc:nth-child(2)::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg,transparent 0px,transparent 8px,rgba(249,217,78,.03) 8px,rgba(249,217,78,.03) 9px); }
+    .sc:nth-child(3) { background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(79,255,176,.04)); border:1px solid rgba(167,139,250,.22); }
+    .sc:nth-child(3):hover { box-shadow:0 8px 32px rgba(167,139,250,.16); }
+    .sc:nth-child(3)::before { content:''; position:absolute; bottom:-20px;right:-20px;width:80px;height:80px; background:radial-gradient(circle,rgba(167,139,250,.25),transparent 70%); border-radius:50%; }
+    .sc:nth-child(4) { background:rgba(13,21,37,.85); border:1px solid transparent; background-clip:padding-box; }
+    .sc:nth-child(4)::before { content:''; position:absolute; inset:-1px; background:linear-gradient(135deg,rgba(0,212,255,.45),rgba(79,255,176,.45),rgba(167,139,250,.45)); border-radius:16px; z-index:-1; animation:rotBorder 4s linear infinite; }
+    .sc:nth-child(5) { background:rgba(17,30,51,.9); border:1px solid var(--border2); }
+    .sc:nth-child(5):hover { box-shadow:0 8px 32px rgba(0,0,0,.4); }
+    .sc:nth-child(6) { background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.08); backdrop-filter:blur(20px); }
+    .sc:nth-child(6):hover { border-color:rgba(255,255,255,.15); }
+    @keyframes rotSh     { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes rotBorder { from{filter:hue-rotate(0deg)} to{filter:hue-rotate(360deg)} }
+    .sc-lbl  { font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:600;position:relative;z-index:1; }
+    .sc-val  { font-size:1.4rem;font-weight:700;font-family:'DM Mono',monospace;margin-top:.35rem;position:relative;z-index:1; }
+    .sc-note { font-size:.7rem;color:var(--muted);margin-top:.2rem;position:relative;z-index:1; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       STREAK
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .streak { background:linear-gradient(135deg,rgba(79,255,176,.06),rgba(0,212,255,.04) 50%,rgba(167,139,250,.04)); border:1px solid rgba(79,255,176,.15); border-radius:20px; padding:1.5rem; display:flex; align-items:center; gap:1.5rem; position:relative; overflow:hidden; }
+    .streak::before { content:''; position:absolute; top:-50%;right:-10%;width:300px;height:300px; background:radial-gradient(circle,rgba(79,255,176,.06),transparent 70%); pointer-events:none; }
+    .str-icon { font-size:2.4rem; flex-shrink:0; }
+    .str-text { flex:1; }
+    .str-title { font-size:1rem; font-weight:700; margin-bottom:.25rem; }
+    .str-sub { font-size:.8rem; color:var(--muted); line-height:1.5; }
+    .str-dots { display:flex; gap:.4rem; align-items:center; flex-shrink:0; }
+    .sd { width:10px; height:10px; border-radius:50%; background:var(--border); transition:background .3s; }
+    .sd.on { background:var(--accent); box-shadow:0 0 8px rgba(79,255,176,.55); }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       TIP
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .tip { background:rgba(13,21,37,.5); border:1px solid var(--border); border-radius:14px; padding:1rem 1.25rem; display:flex; align-items:flex-start; gap:.85rem; font-size:.82rem; color:var(--muted); line-height:1.6; }
+    .tip-ico { font-size:1.2rem; margin-top:.1rem; flex-shrink:0; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       CHART
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .chart-wrap { background:rgba(13,21,37,.72); border:1px solid var(--border); border-radius:20px; padding:1.6rem; backdrop-filter:blur(12px); position:relative; overflow:hidden; }
+    .chart-wrap::before { content:''; position:absolute; top:0;left:0;right:0;height:1px; background:linear-gradient(90deg,transparent,rgba(0,212,255,.3),transparent); }
+    .chart-title { font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.3rem; }
+    .bar-chart { display:flex; align-items:flex-end; gap:.5rem; height:110px; }
+    .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:.45rem; }
+    .bar-fill { width:100%;border-radius:6px 6px 0 0;min-height:4px;transition:height .7s cubic-bezier(.4,0,.2,1);position:relative; }
+    .bar-fill:hover::after { content:attr(data-val);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(13,21,37,.95);border:1px solid var(--border2);padding:.28rem .6rem;border-radius:7px;font-size:.69rem;font-family:'DM Mono',monospace;white-space:nowrap;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.4); }
+    .bar-day { font-size:.6rem;color:var(--muted);font-family:'DM Mono',monospace; }
+    .bar-limit { width:100%;border-top:1px dashed rgba(249,217,78,.3);margin-bottom:.5rem;position:relative; }
+    .bar-limit::after { content:'TZS 2,500 limit';position:absolute;right:0;top:-1.1rem;font-size:.6rem;color:rgba(249,217,78,.6);font-family:'DM Mono',monospace; }
+
+    /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       TOOLTIP / TOAST / MODAL
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    [data-tip] { position:relative; }
+    [data-tip]::after { content:attr(data-tip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) scale(.88) translateY(4px);background:rgba(13,21,37,.95);border:1px solid var(--border2);color:var(--text);font-size:.7rem;padding:.35rem .75rem;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.4); }
+    [data-tip]:hover::after { opacity:1;transform:translateX(-50%) scale(1) translateY(0); }
+    #toast { position:fixed;bottom:2.5rem;left:50%;transform:translateX(-50%) translateY(90px);background:rgba(13,21,37,.97);border:1px solid var(--border2);border-radius:14px;padding:.8rem 1.6rem;font-size:.85rem;font-weight:500;z-index:999;transition:transform .38s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:0 12px 40px rgba(0,0,0,.65);backdrop-filter:blur(20px); }
+    #toast.show { transform:translateX(-50%) translateY(0); }
+    .modal-ov { display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);align-items:center;justify-content:center; }
+    .modal-ov.open { display:flex; }
+    .modal-box { background:rgba(17,30,51,.98);border:1px solid var(--border2);border-radius:22px;padding:2.25rem;max-width:360px;width:90%;text-align:center;animation:popIn .28s cubic-bezier(.34,1.56,.64,1);box-shadow:0 32px 80px rgba(0,0,0,.65);position:relative;overflow:hidden; }
+    .modal-box::before { content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,107,107,.45),transparent); }
+    @keyframes popIn { from{transform:scale(.88);opacity:0} to{transform:scale(1);opacity:1} }
+    .modal-box h3 { font-size:1.15rem;margin-bottom:.5rem; }
+    .modal-box p  { font-size:.84rem;color:var(--muted);margin-bottom:1.75rem;line-height:1.6; }
+    .modal-btns { display:flex;gap:.75rem;justify-content:center; }
+    .modal-btns button { padding:.65rem 1.5rem;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;border:1px solid var(--border);transition:all .2s; }
+    .btn-cancel { background:rgba(255,255,255,.04);color:var(--muted); }
+    .btn-cancel:hover { color:var(--text);background:rgba(255,255,255,.07); }
+    .btn-confirm { background:linear-gradient(135deg,#ff6b6b,#ff4757);color:#fff;border-color:transparent; }
+    .btn-confirm:hover { box-shadow:0 6px 20px rgba(255,107,107,.45);transform:translateY(-1px); }
+
+    /* particles */
+    .particle { position:fixed;border-radius:50%;pointer-events:none;z-index:0;animation:floatP linear infinite;opacity:0; }
+    @keyframes floatP { 0%{transform:translateY(100vh) scale(0);opacity:0} 10%{opacity:.5} 90%{opacity:.25} 100%{transform:translateY(-100px) scale(1);opacity:0} }
+
+    /* scroll reveal */
+    .rv { opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease; }
+    .rv.vis { opacity:1;transform:translateY(0); }
+
+    /* RESPONSIVE */
+    @media(max-width:700px){
+      .form-row,.balance-row,.stats-grid,.lifestyle-strip{grid-template-columns:repeat(2,1fr);}
+      .meal-row{grid-template-columns:repeat(3,1fr);}
+      .photo-gallery{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,130px);}
+      .gi:first-child{grid-row:span 1;}
+      .att-right,.pb2-stat{display:none;}
+      header{padding:0 1rem;}
+      .hero-ring-card{flex-direction:column;gap:1rem;padding:1rem 1.5rem;}
+      .hero-badge{display:none;}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;}}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">💰</div>
+    Daily<em>Budget</em><sub>TZ</sub>
+  </div>
+  <div class="header-right">
+    <div class="date-pill" id="datePill">—</div>
+    <button class="reset-btn" onclick="confirmReset()">↺ Reset Day</button>
+  </div>
+</header>
+
+<!-- ═══════════════ CINEMATIC HERO ═══════════════ -->
+<div class="cinematic-hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grad"></div>
+  <div class="hero-tint"></div>
+
+  <!-- floating top-right badge -->
+  <div class="hero-badge">
+    <div class="hero-badge-num" id="heroBadgeNum">2,500</div>
+    <div class="hero-badge-lbl">TZS Remaining</div>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-pill">🇹🇿 Tanzania Food Tracker</div>
+    <h1 class="hero-h1">Own your budget,<br><span>own your day.</span></h1>
+    <p class="hero-sub">Track every meal. Stay under TZS&nbsp;2,500. Build the habit.</p>
+
+    <div class="hero-ring-card">
+      <div class="ring-wrap" data-tip="Daily budget ring — TZS 2,500">
+        <svg class="ring-svg" viewBox="0 0 200 200">
+          <circle class="ring-track" cx="100" cy="100" r="88"/>
+          <circle class="ring-fill" id="ringFill" cx="100" cy="100" r="88"/>
+        </svg>
+        <div class="ring-center">
+          <span class="ring-pre">TZS spent</span>
+          <span class="ring-amt" id="ringAmt">0</span>
+          <span class="ring-lim">of 2,500</span>
+        </div>
+      </div>
+      <div class="ring-info">
+        <div class="status-badge badge-saving" id="statusBadge">
+          <span class="dot"></span>
+          <span id="statusText">No spending logged yet</span>
+        </div>
+        <div style="font-size:.8rem;color:var(--muted)">Log a meal below to get started →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ BALANCE PILLS ═══════════════ -->
+<div class="bal-wrap">
+  <div class="balance-row">
+    <div class="bal-card" data-tip="Total spent today">
+      <div class="bal-val" id="bSpent">TZS 0</div>
+      <div class="bal-lbl">Spent</div>
+    </div>
+    <div class="bal-card" data-tip="Remaining or overspent">
+      <div class="bal-val" id="bRemain" style="color:var(--accent)">TZS 2,500</div>
+      <div class="bal-lbl" id="bRemainLbl">Remaining</div>
+    </div>
+    <div class="bal-card" data-tip="Number of items logged today">
+      <div class="bal-val" id="bItems">0</div>
+      <div class="bal-lbl">Items</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<main>
+
+  <!-- FORM -->
+  <p class="sec">Add Food Expense</p>
+  <div class="form-card rv">
+    <div class="form-row">
+      <div class="field">
+        <label for="foodName">Food / Item</label>
+        <input id="foodName" type="text" placeholder="e.g. Rice &amp; Beans"/>
+      </div>
+      <div class="field">
+        <label for="mealType">Meal</label>
+        <select id="mealType">
+          <option value="🌅 Breakfast">🌅 Breakfast</option>
+          <option value="☀️ Lunch">☀️ Lunch</option>
+          <option value="🌙 Dinner">🌙 Dinner</option>
+          <option value="🍎 Snack">🍎 Snack</option>
+          <option value="🥤 Drinks">🥤 Drinks</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="amount">Amount (TZS)</label>
+        <div class="pfx">
+          <span>TZS</span>
+          <input id="amount" type="number" min="0" placeholder="500"/>
+        </div>
+      </div>
+      <div class="field">
+        <label for="note">Note (optional)</label>
+        <input id="note" type="text" placeholder="e.g. Mama Lishe, street food"/>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addItem()">＋ Log Expense</button>
+  </div>
+
+  <!-- FOOD PHOTO GALLERY -->
+  <p class="sec">Popular Budget Meals in Tanzania</p>
+  <div class="photo-gallery rv">
+    <!-- big left cell: rice & beans hero -->
+    <div class="gi">
+      <img src="https://picsum.photos/seed/rice-beans-tz/700/600" alt="Rice and beans"/>
+      <div class="g-lbl">🍚 Rice &amp; Beans<br><span style="font-weight:400;opacity:.75">Tanzania's daily staple</span></div>
+      <div class="g-price">~TZS 500</div>
+    </div>
+    <!-- top right 1: breakfast -->
+    <div class="gi">
+      <img src="https://picsum.photos/seed/breakfast-uji/450/300" alt="Breakfast"/>
+      <div class="g-lbl">🌅 Morning Uji</div>
+      <div class="g-price">~TZS 300</div>
+    </div>
+    <!-- top right 2: fresh salad -->
+    <div class="gi">
+      <img src="https://picsum.photos/seed/fresh-salad-kach/450/300" alt="Fresh vegetables"/>
+      <div class="g-lbl">🥗 Fresh Kachumbari</div>
+      <div class="g-price">~TZS 200</div>
+    </div>
+    <!-- bottom right 1: grilled -->
+    <div class="gi">
+      <img src="https://picsum.photos/seed/grilled-nyama/450/300" alt="Grilled meat"/>
+      <div class="g-lbl">🍖 Nyama Choma</div>
+      <div class="g-price">~TZS 700</div>
+    </div>
+    <!-- bottom right 2: treat -->
+    <div class="gi">
+      <img src="https://picsum.photos/seed/street-food-treat/450/300" alt="Street food"/>
+      <div class="g-lbl">🍕 Weekend Treat</div>
+      <div class="g-price">~TZS 800</div>
+    </div>
+  </div>
+
+  <!-- TODAY'S LOG -->
+  <p class="sec">Today's Spending</p>
+  <div class="log-list" id="logList">
+    <div class="empty-state">
+      <span class="big">🛒</span>
+      Nothing logged yet. Add your first food expense above!
+    </div>
+  </div>
+
+  <!-- LIFESTYLE STRIP -->
+  <p class="sec">Smart Budget Living</p>
+  <div class="lifestyle-strip rv">
+    <div class="ls-card">
+      <img src="https://picsum.photos/seed/healthy-lifestyle/500/300" alt="Healthy food"/>
+      <div class="ls-icon">🌿</div>
+      <div class="ls-text">
+        <div class="ls-title">Eat Well, Spend Less</div>
+        <div class="ls-sub">Balance nutrition within your TZS 2,500 daily limit</div>
+      </div>
+    </div>
+    <div class="ls-card">
+      <img src="https://picsum.photos/seed/home-cooking-tz/500/300" alt="Cook at home"/>
+      <div class="ls-icon">👨‍🍳</div>
+      <div class="ls-text">
+        <div class="ls-title">Cook More, Save More</div>
+        <div class="ls-sub">Home meals can cut your food cost by up to 60%</div>
+      </div>
+    </div>
+    <div class="ls-card">
+      <img src="https://picsum.photos/seed/drinks-water/500/300" alt="Drink water"/>
+      <div class="ls-icon">💧</div>
+      <div class="ls-text">
+        <div class="ls-title">Watch Your Drinks</div>
+        <div class="ls-sub">Beverages are the sneaky budget killer — log them all</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEAL PHOTO CARDS -->
+  <p class="sec">Spending by Meal</p>
+  <div class="meal-row rv">
+    <div class="mc">
+      <img src="https://picsum.photos/seed/breakfast-morning-tz/300/160" alt="Breakfast"/>
+      <div class="mc-body">
+        <div class="mc-name">🌅 Breakfast</div>
+        <div class="mc-bar"><div class="mc-fill" id="bar-Breakfast" style="width:0%"></div></div>
+        <div class="mc-val" id="val-Breakfast">TZS 0</div>
+      </div>
+    </div>
+    <div class="mc">
+      <img src="https://picsum.photos/seed/lunch-ugali-tz/300/160" alt="Lunch"/>
+      <div class="mc-body">
+        <div class="mc-name">☀️ Lunch</div>
+        <div class="mc-bar"><div class="mc-fill" id="bar-Lunch" style="width:0%"></div></div>
+        <div class="mc-val" id="val-Lunch">TZS 0</div>
+      </div>
+    </div>
+    <div class="mc">
+      <img src="https://picsum.photos/seed/dinner-nyama-tz/300/160" alt="Dinner"/>
+      <div class="mc-body">
+        <div class="mc-name">🌙 Dinner</div>
+        <div class="mc-bar"><div class="mc-fill" id="bar-Dinner" style="width:0%"></div></div>
+        <div class="mc-val" id="val-Dinner">TZS 0</div>
+      </div>
+    </div>
+    <div class="mc">
+      <img src="https://picsum.photos/seed/snack-mandazi/300/160" alt="Snack"/>
+      <div class="mc-body">
+        <div class="mc-name">🍎 Snack</div>
+        <div class="mc-bar"><div class="mc-fill" id="bar-Snack" style="width:0%"></div></div>
+        <div class="mc-val" id="val-Snack">TZS 0</div>
+      </div>
+    </div>
+    <div class="mc">
+      <img src="https://picsum.photos/seed/drinks-juice-tz/300/160" alt="Drinks"/>
+      <div class="mc-body">
+        <div class="mc-name">🥤 Drinks</div>
+        <div class="mc-bar"><div class="mc-fill" id="bar-Drinks" style="width:0%"></div></div>
+        <div class="mc-val" id="val-Drinks">TZS 0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTITUDE PHOTO BANNER -->
+  <div class="att-banner rv">
+    <img src="https://picsum.photos/seed/attitude-food-mood/1200/450" alt="Attitude photo"/>
+    <div class="att-overlay"></div>
+    <div class="att-content">
+      <div class="att-quote">"Smart spending isn't about having <em>less</em> — it's about doing <em>more</em> with what you have."</div>
+      <div class="att-author">— DailyBudget TZ Philosophy</div>
+    </div>
+    <div class="att-right">
+      <div class="att-badge">
+        <div class="att-num" id="attLeft">2,500</div>
+        <div class="att-sub">TZS Left Today</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECOND PHOTO BANNER: Daily habit -->
+  <div class="photo-banner2 rv">
+    <img src="https://picsum.photos/seed/meal-plan-budget/1200/450" alt="Meal planning"/>
+    <div class="pb2-overlay"></div>
+    <div class="pb2-content">
+      <div class="pb2-icon">📋</div>
+      <div class="pb2-text">
+        <div class="pb2-title">Plan your meals, protect your wallet</div>
+        <div class="pb2-sub">Knowing what you'll eat before you're hungry saves money and stops impulse buying at the kiosk.</div>
+      </div>
+      <div class="pb2-stat">
+        <div class="pb2-stat-num">TZS 2,500</div>
+        <div class="pb2-stat-lbl">Daily Goal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAK -->
+  <div class="streak rv">
+    <div class="str-icon">🔥</div>
+    <div class="str-text">
+      <div class="str-title">Keep your streak alive!</div>
+      <div class="str-sub">Log every meal this week to stay under your TZS 2,500 daily budget.</div>
+    </div>
+    <div class="str-dots" id="streakDots"></div>
+  </div>
+
+  <!-- DAILY STATS — CSS GALLERY -->
+  <p class="sec">Daily Stats</p>
+  <div class="stats-grid">
+    <div class="sc" data-tip="Your budget result for today">
+      <div class="sc-lbl">Result</div>
+      <div class="sc-val" id="sResult" style="color:var(--accent)">Saving</div>
+      <div class="sc-note" id="sResultNote">Under budget</div>
+    </div>
+    <div class="sc" data-tip="TZS saved or overspent">
+      <div class="sc-lbl">Amount</div>
+      <div class="sc-val" id="sDiff">2,500</div>
+      <div class="sc-note" id="sDiffNote">TZS saved</div>
+    </div>
+    <div class="sc" data-tip="Budget percentage used">
+      <div class="sc-lbl">Used</div>
+      <div class="sc-val" id="sUsed">0%</div>
+      <div class="sc-note">of TZS 2,500</div>
+    </div>
+    <div class="sc" data-tip="Average cost per logged item">
+      <div class="sc-lbl">Avg / Item</div>
+      <div class="sc-val" id="sAvg">—</div>
+      <div class="sc-note">TZS per entry</div>
+    </div>
+    <div class="sc" data-tip="Most expensive item today">
+      <div class="sc-lbl">Priciest</div>
+      <div class="sc-val" id="sPriciest">—</div>
+      <div class="sc-note" id="sPriciestName">—</div>
+    </div>
+    <div class="sc" data-tip="Cheapest item today">
+      <div class="sc-lbl">Cheapest</div>
+      <div class="sc-val" id="sCheapest">—</div>
+      <div class="sc-note" id="sCheapestName">—</div>
+    </div>
+  </div>
+
+  <!-- TIP -->
+  <div class="tip rv">
+    <div class="tip-ico">💡</div>
+    <div id="tipText">Track all your meals today — even small snacks add up quickly on a TZS 2,500 budget.</div>
+  </div>
+
+  <!-- 7-DAY CHART -->
+  <p class="sec">Last 7 Days</p>
+  <div class="chart-wrap rv">
+    <div class="chart-title">Daily spending vs TZS 2,500 limit</div>
+    <div class="bar-limit"></div>
+    <div class="bar-chart" id="barChart"></div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<div class="modal-ov" id="modal">
+  <div class="modal-box">
+    <h3>Reset today's log?</h3>
+    <p>This will clear all food entries for today. History from previous days is kept safe.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="doReset()">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BUDGET = 2500;
+  let items   = JSON.parse(localStorage.getItem('dbt_today') || '[]');
+  let history = JSON.parse(localStorage.getItem('dbt_hist')  || '{}');
+  const TODAY = new Date().toISOString().slice(0,10);
+
+  document.getElementById('datePill').textContent =
+    new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+  function save() {
+    localStorage.setItem('dbt_today', JSON.stringify(items));
+    history[TODAY] = items.reduce((s,i)=>s+i.amt,0);
+    localStorage.setItem('dbt_hist', JSON.stringify(history));
+  }
+  function fmt(n){ return (+n).toLocaleString(); }
+
+  function addItem(){
+    const name = document.getElementById('foodName').value.trim();
+    const meal = document.getElementById('mealType').value;
+    const amt  = parseInt(document.getElementById('amount').value)||0;
+    const note = document.getElementById('note').value.trim();
+    if(!name){ toast('⚠️ Enter a food name','#ff6b6b'); return; }
+    if(!amt) { toast('⚠️ Enter an amount','#ff6b6b');    return; }
+    const prev = items.reduce((s,i)=>s+i.amt,0);
+    items.push({id:Date.now(),name,meal,amt,note});
+    save(); render();
+    const now = prev+amt;
+    if(now>BUDGET)       toast('🔴 Over budget by TZS '+fmt(now-BUDGET)+'!','#ff6b6b');
+    else if(now===BUDGET){ toast('🎯 Exactly on budget — perfect!','#f9d94e'); celebrate(); }
+    else                  toast('✓ TZS '+fmt(amt)+' logged for '+name);
+    ['foodName','note'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('amount').value='';
+  }
+
+  function deleteItem(id){
+    items=items.filter(i=>i.id!==id); save(); render(); toast('🗑️ Entry removed');
+  }
+  function confirmReset(){ document.getElementById('modal').classList.add('open'); }
+  function closeModal()  { document.getElementById('modal').classList.remove('open'); }
+  function doReset()     { items=[]; save(); render(); closeModal(); toast('🔄 Today reset'); }
+
+  let tTimer;
+  function toast(msg,color){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.style.borderColor=color||'rgba(79,255,176,.3)';
+    t.classList.add('show'); clearTimeout(tTimer);
+    tTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+
+  function celebrate(){
+    const cols=['#4fffb0','#f9d94e','#00d4ff','#a78bfa','#ff6b6b'];
+    for(let i=0;i<26;i++) setTimeout(()=>{
+      const p=document.createElement('div'); p.className='particle';
+      p.style.cssText='left:'+Math.random()*100+'vw;width:'+(4+Math.random()*6)+'px;height:'+(4+Math.random()*6)+'px;background:'+cols[Math.floor(Math.random()*cols.length)]+';animation-duration:'+(2+Math.random()*2)+'s;';
+      document.body.appendChild(p); setTimeout(()=>p.remove(),4500);
+    },i*50);
+  }
+
+  (function ambientParticles(){
+    const cols=['rgba(79,255,176,.4)','rgba(0,212,255,.32)','rgba(167,139,250,.32)'];
+    for(let i=0;i<10;i++){
+      const p=document.createElement('div'); p.className='particle';
+      p.style.cssText='left:'+Math.random()*100+'vw;width:'+(2+Math.random()*3)+'px;height:'+(2+Math.random()*3)+'px;background:'+cols[Math.floor(Math.random()*cols.length)]+';animation-duration:'+(12+Math.random()*16)+'s;animation-delay:'+(Math.random()*14)+'s;';
+      document.body.appendChild(p);
+    }
+  })();
+
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');}),{threshold:.1});
+  document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+
+  const tips=[
+    '💡 Track all your meals today — even small snacks add up on a TZS 2,500 budget.',
+    '🎯 Keep breakfast + lunch under TZS 1,500 to have enough left for dinner.',
+    '🌿 Street food from Mama Lishe is budget-friendly — just remember to log it!',
+    '📊 Check your 7-day chart to see which days you tend to overspend.',
+    '💧 Drinks are the sneaky budget killer — log every soda, juice, and chai.',
+    '🏆 5 days under budget this week? That\'s discipline — keep it going!'
+  ];
+  setInterval(()=>{
+    const el=document.getElementById('tipText');
+    el.style.cssText='opacity:0;transition:opacity .3s';
+    setTimeout(()=>{el.textContent=tips[Math.floor(Math.random()*tips.length)];el.style.opacity=1;},300);
+  },12000);
+
+  function renderStreak(){
+    const dots=document.getElementById('streakDots'); const arr=[];
+    for(let d=6;d>=0;d--){
+      const dt=new Date(); dt.setDate(dt.getDate()-d);
+      const key=dt.toISOString().slice(0,10);
+      const v=key===TODAY?items.reduce((s,i)=>s+i.amt,0):(history[key]||0);
+      arr.push(v<=BUDGET&&v>0);
+    }
+    dots.innerHTML=arr.map(ok=>'<div class="sd '+(ok?'on':'')+'" title="'+(ok?'Under budget ✓':'No data')+'"></div>').join('');
+  }
+
+  function render(){
+    const total=items.reduce((s,i)=>s+i.amt,0);
+    const pct=Math.min(total/BUDGET,1);
+    const circum=2*Math.PI*88;
+    const fill=document.getElementById('ringFill');
+    fill.style.strokeDasharray=circum;
+    fill.style.strokeDashoffset=circum*(1-pct);
+    fill.style.stroke=total>BUDGET?'var(--warn)':total===BUDGET?'var(--gold)':'var(--accent)';
+    const ra=document.getElementById('ringAmt');
+    ra.textContent=fmt(total);
+    ra.style.color=total>BUDGET?'var(--warn)':total===BUDGET?'var(--gold)':'var(--text)';
+
+    const badge=document.getElementById('statusBadge'), stxt=document.getElementById('statusText');
+    badge.className='status-badge';
+    if(!items.length)         {badge.classList.add('badge-saving'); stxt.textContent='No spending logged yet';}
+    else if(total>BUDGET)     {badge.classList.add('badge-loss');   stxt.textContent='Over budget — TZS '+fmt(total-BUDGET)+' excess';}
+    else if(total===BUDGET)   {badge.classList.add('badge-perfect');stxt.textContent='Perfect — exactly on budget! 🎯';}
+    else                      {badge.classList.add('badge-saving'); stxt.textContent='Saving — TZS '+fmt(BUDGET-total)+' left';}
+
+    document.getElementById('bSpent').textContent='TZS '+fmt(total);
+    const rem=BUDGET-total;
+    const br=document.getElementById('bRemain');
+    br.textContent='TZS '+fmt(Math.abs(rem));
+    br.style.color=rem<0?'var(--warn)':rem===0?'var(--gold)':'var(--accent)';
+    document.getElementById('bRemainLbl').textContent=rem<0?'Over budget':rem===0?'Exact!':'Remaining';
+    document.getElementById('bItems').textContent=items.length;
+
+    // hero badge + att badge
+    const hb=document.getElementById('heroBadgeNum');
+    if(hb) hb.textContent=rem>=0?fmt(rem):'-'+fmt(Math.abs(rem));
+    const ab=document.getElementById('attLeft');
+    if(ab) ab.textContent=rem>=0?fmt(rem):'-'+fmt(Math.abs(rem));
+
+    // log
+    const list=document.getElementById('logList');
+    list.innerHTML=!items.length
+      ?'<div class="empty-state"><span class="big">🛒</span>Nothing logged yet. Add your first food expense above!</div>'
+      :[...items].reverse().map(i=>'<div class="log-item"><div class="log-icon">'+me(i.meal)+'</div><div class="log-info"><div class="log-name">'+esc(i.name)+'</div><div class="log-meta">'+esc(i.meal)+(i.note?' · '+esc(i.note):'')+'</div></div><div class="log-amt">TZS '+fmt(i.amt)+'</div><button class="btn-del" onclick="deleteItem('+i.id+')" title="Remove">✕</button></div>').join('');
+
+    // meal bars
+    ['Breakfast','Lunch','Dinner','Snack','Drinks'].forEach(m=>{
+      const sum=items.filter(i=>i.meal.includes(m)).reduce((s,i)=>s+i.amt,0);
+      document.getElementById('bar-'+m).style.width=Math.min(sum/BUDGET*100,100)+'%';
+      document.getElementById('val-'+m).textContent='TZS '+fmt(sum);
+    });
+
+    // stats
+    document.getElementById('sUsed').textContent=Math.round(pct*100)+'%';
+    document.getElementById('sDiff').textContent=fmt(Math.abs(BUDGET-total));
+    const sr=document.getElementById('sResult'),srn=document.getElementById('sResultNote'),sdn=document.getElementById('sDiffNote');
+    if(!items.length) {sr.textContent='—';sr.style.color='var(--muted)';srn.textContent='No data yet';sdn.textContent='TZS remaining';}
+    else if(total>BUDGET){sr.textContent='Loss';sr.style.color='var(--warn)';srn.textContent='Over limit';sdn.textContent='TZS overspent';}
+    else if(total===BUDGET){sr.textContent='Perfect';sr.style.color='var(--gold)';srn.textContent='Exactly on limit';sdn.textContent='TZS balance';}
+    else{sr.textContent='Saving';sr.style.color='var(--accent)';srn.textContent='Under budget';sdn.textContent='TZS saved';}
+    const avg=items.length?Math.round(total/items.length):0;
+    document.getElementById('sAvg').textContent=avg?fmt(avg):'—';
+    if(items.length){
+      const top=items.reduce((a,b)=>b.amt>a.amt?b:a),bot=items.reduce((a,b)=>b.amt<a.amt?b:a);
+      document.getElementById('sPriciest').textContent=fmt(top.amt);
+      document.getElementById('sPriciestName').textContent=top.name;
+      document.getElementById('sCheapest').textContent=fmt(bot.amt);
+      document.getElementById('sCheapestName').textContent=bot.name;
+    } else ['sPriciest','sPriciestName','sCheapest','sCheapestName'].forEach(id=>document.getElementById(id).textContent='—');
+
+    renderBarChart(); renderStreak();
+  }
+
+  function renderBarChart(){
+    const chart=document.getElementById('barChart'), days=[];
+    for(let d=6;d>=0;d--){
+      const dt=new Date(); dt.setDate(dt.getDate()-d);
+      const key=dt.toISOString().slice(0,10);
+      const label=d===0?'Today':dt.toLocaleDateString('en-US',{weekday:'short'});
+      const val=key===TODAY?items.reduce((s,i)=>s+i.amt,0):(history[key]||0);
+      days.push({label,val,isToday:d===0});
+    }
+    const max=Math.max(BUDGET*1.25,...days.map(d=>d.val));
+    chart.innerHTML=days.map(d=>{
+      const h=Math.max(Math.round((d.val/max)*100),d.val>0?6:4);
+      const bg=d.val>BUDGET?'linear-gradient(180deg,var(--warn),rgba(255,107,107,.5))':d.isToday?'linear-gradient(180deg,var(--accent),var(--accent2))':d.val>0?'linear-gradient(180deg,rgba(79,255,176,.5),rgba(0,212,255,.3))':'rgba(255,255,255,.04)';
+      return '<div class="bar-col"><div class="bar-fill" style="height:'+h+'px;background:'+bg+';box-shadow:'+(d.isToday?'0 0 12px rgba(79,255,176,.3)':'none')+';" data-val="TZS '+fmt(d.val)+'"></div><div class="bar-day" style="color:'+(d.isToday?'var(--accent)':'var(--muted)')+'">'+d.label+'</div></div>';
+    }).join('');
+  }
+
+  function me(meal){
+    if(meal.includes('Breakfast'))return'🌅';
+    if(meal.includes('Lunch'))return'☀️';
+    if(meal.includes('Dinner'))return'🌙';
+    if(meal.includes('Drinks'))return'🥤';
+    return'🍎';
+  }
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&['foodName','amount','note'].includes(e.target.id))addItem();
+    if(e.key==='Escape')closeModal();
+  });
+
+  render();
+</script>
+</body>
+</html>
